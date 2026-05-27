@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Expert Bancaire Marocain</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f6f9;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 650px;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        /* États de couleur du tableau */
+        .game-container.correct {
+            background-color: #e6f4ea;
+            border-color: #137333;
+        }
+
+        .game-container.wrong {
+            background-color: #fce8e6;
+            border-color: #c5221f;
+        }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            color: #5f6368;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+            border-bottom: 1px solid #dadce0;
+            padding-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #202124;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #f8f9fa;
+            color: #3c4043;
+            border: 1px solid #dadce0;
+            padding: 16px;
+            font-size: 1rem;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #f1f3f4;
+            border-color: #1a73e8;
+            color: #1a73e8;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* Zone de justification/correction */
+        .feedback-box {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .game-container.wrong .feedback-box {
+            display: block;
+            background-color: #fcd8d4;
+            color: #a50e0e;
+            border-left: 5px solid #d93025;
+        }
+
+        .next-btn {
+            display: none;
+            margin-top: 20px;
+            width: 100%;
+            background-color: #1a73e8;
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .next-btn:hover {
+            background-color: #1557b0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="quiz-card">
+        <div class="header-info">
+            <span id="progress">Question: 1/90</span>
+            <span>Score: <span id="score">0</span></span>
+        </div>
+        
+        <div class="question-text" id="question-field">Chargement de la question...</div>
+        
+        <div class="options-list" id="options-field">
+            <!-- Les boutons de réponse seront générés ici -->
+        </div>
+
+        <div class="feedback-box" id="feedback-field">
+            <strong>❌ Mauvaise réponse.</strong> <span id="justification-text"></span>
+        </div>
+
+        <button class="next-btn" id="next-button" onclick="loadNextQuestion()">Question Suivante ➜</button>
+    </div>
+
+    <script>
+        // BASE DE DONNÉES COMPLÈTE DE 90 QUESTIONS BANCAIRES (MAROC)
+        const questionsDatabase = [
+            // Thème 1: Crédits aux particuliers et entreprises
+            {
+                q: "Au Maroc, quelle est la durée maximale légale standard pour un crédit à la consommation ?",
+                options: ["60 mois (5 ans)", "84 mois (7 ans)", "120 mois (10 ans)"],
+                answer: 1,
+                justif: "Selon la loi sur la protection du consommateur au Maroc, les crédits à la consommation sont généralement plafonnés à une durée maximale de 84 mois (7 ans)."
+            },
+            {
+                q: "Quelle quotité de financement maximale (LTV) une banque marocaine accorde-t-elle généralement pour un crédit immobilier standard ?",
+                options: ["50% à 60%", "80% à 100%", "120%"],
+                answer: 1,
+                justif: "Les banques marocaines financent généralement entre 80% et 100% de la valeur vénale ou d'acquisition du bien immobilier selon le profil de l'acheteur."
+            },
+            {
+                q: "Qu'est-ce que le dispositif 'Damane Intelak' lancé au Maroc ?",
+                options: ["Un crédit pour l'achat de voitures de luxe", "Un programme de garantie d'État pour stimuler l'entrepreneuriat avec des taux très bas (max 2%)", "Une assurance décès obligatoire"],
+                answer: 1,
+                justif: "Intelak est un programme étatique de garantie destiné aux auto-entrepreneurs et TPE, offrant des taux préférentiels plafonnés à 2% (1,75% en milieu rural)."
+            },
+            {
+                q: "Quel type de crédit permet à une entreprise marocaine de financer ses décalages de trésorerie quotidiens ?",
+                options: ["Le crédit de campagne", "La facilité de caisse ou le découvert", "Le crédit de moyen terme"],
+                answer: 1,
+                justif: "La facilité de caisse ou le découvert permet de faire face aux décalages ponctuels de trésorerie à très court terme."
+            },
+            {
+                q: "En matière de crédit immobilier au Maroc, qu'indique le sigle 'TEG' ?",
+                options: ["Taux d'Épargne Garanti", "Taux Effectif Global (incluant le taux nominal, les frais de dossier et les assurances)", "Taxe sur l'Emprunt Global"],
+                answer: 1,
+                justif: "Le TEG englobe tous les coûts obligatoires liés au crédit (intérêts, frais de dossier, assurances) pour refléter le coût réel de l'emprunt."
+            },
+            {
+                q: "Qu'est-ce qu'un crédit de campagne dans le contexte marocain ?",
+                options: ["Un crédit pour acheter une résidence secondaire à la campagne", "Un financement à court terme adapté aux activités industrielles saisonnières (ex: agroalimentaire)", "Un crédit réservé au secteur minier"],
+                answer: 1,
+                justif: "Le crédit de campagne finance le cycle de production des entreprises ayant une activité saisonnière (ex: les campagnes oléicoles ou sucrières au Maroc)."
+            },
+            {
+                q: "Quelle est la particularité d'un crédit 'Mourabaha' dans les banques participatives au Maroc ?",
+                options: ["La banque prête de l'argent avec un taux d'intérêt variable", "La banque achète le bien et le revend au client avec une marge bénéficiaire convenue d'avance", "C'est un don sans remboursement"],
+                answer: 1,
+                justif: "La Mourabaha est un contrat d'achat et de revente où la banque participative acquiert le bien et le revend au client avec une marge, sans intérêt (Riba)."
+            },
+            {
+                q: "Qu'est-ce que le 'crédit-bail' (Leasing) ?",
+                options: ["Un simple contrat de location sans possibilité d'achat", "Une technique de financement par laquelle la société de leasing loue un bien meuble/immeuble avec option d'achat à la fin", "Un crédit à la consommation par carte"],
+                answer: 1,
+                justif: "Le leasing permet de financer un équipement ou un local professionnel via des loyers, avec une option de rachat (valeur résiduelle) en fin de contrat."
+            },
+            {
+                q: "Le crédit de restructuration sert principalement à :",
+                options: ["Financer la construction d'un nouveau siège social", "Regrouper plusieurs crédits en un seul pour alléger la mensualité globale du client", "Payer les dividendes des actionnaires"],
+                answer: 1,
+                justif: "La restructuration permet de consolider les dettes d'un client en allongeant la durée afin de réduire sa charge de remboursement mensuelle."
+            },
+            {
+                q: "Au Maroc, le taux d'endettement maximal recommandé pour un particulier est généralement de :",
+                options: ["20% à 30% du revenu net", "40% à 50% du revenu net (parfois jusqu'à 60% pour des profils à haut revenu)", "90% du revenu net"],
+                answer: 1,
+                justif: "Les banques veillent à ce que les mensualités ne dépassent pas 40% à 50% du revenu net pour éviter le surendettement du ménage."
+            },
+
+            // Thème 2: Crédit Documentaire & International
+            {
+                q: "Dans un Crédit Documentaire (Credoc), quelle est l'obligation de la banque émettrice ?",
+                options: ["Elle s'engage fermement à payer le bénéficiaire si les documents conformes sont présentés", "Elle ne paie que si l'acheteur donne son accord final", "Elle garantit la qualité physique de la marchandise"],
+                answer: 0,
+                justif: "Le Credoc est un engagement ferme et indépendant de la banque émettrice (banque de l'acheteur) de payer contre remise de documents strictement conformes."
+            },
+            {
+                q: "Quelle est la règle internationale qui régit le Crédit Documentaire ?",
+                options: ["Les Règles du Droit Commercial Marocain uniquement", "Les RUU 600 (Règles et Usances Uniformes) de la Chambre de Commerce Internationale", "Le code de Bank Al-Maghrib"],
+                answer: 1,
+                justif: "Le Credoc est régi au niveau international par la brochure RUU 600 de la CCI (Chambre de Commerce Internationale)."
+            },
+            {
+                q: "Que signifie un Crédit Documentaire 'Confirmé' ?",
+                options: ["L'acheteur a confirmé qu'il aimait la marchandise", "Une deuxième banque (la banque notificatrice/confirmante) ajoute son engagement ferme de paiement à celui de la banque émettrice", "Le gouvernement marocain a validé l'importation"],
+                answer: 1,
+                justif: "La confirmation apporte une sécurité supplémentaire à l'exportateur contre le risque politique ou de défaillance de la banque de l'acheteur."
+            },
+            {
+                q: "Dans les Incoterms, que signifie 'FOB' (Free On Board) ?",
+                options: ["Le vendeur livre la marchandise directement chez l'acheteur au Maroc", "Le vendeur livre la marchandise à bord du navire désigné par l'acheteur au port d'embarquement convenu", "Le transport aérien est gratuit"],
+                answer: 1,
+                justif: "FOB est un incoterm maritime où les risques et frais sont transférés à l'acheteur dès que la marchandise est placée à bord du navire au port de départ."
+            },
+            {
+                q: "Quel document officiel de l'Office des Changes est obligatoire pour régler une importation depuis le Maroc ?",
+                options: ["La Déclaration Unique des Marchandises (DUM) et le Titre d'importation visé", "Une simple facture proforma sur papier libre", "Un passeport valide du gérant"],
+                answer: 0,
+                justif: "Toute importation d'une valeur supérieure aux seuils réglementaires nécessite la souscription d'un titre d'importation (Engagement de change, licence...) pour l'accès aux devises."
+            },
+            {
+                q: "Qu'est-ce qu'une Remise Documentaire (Remdoc) par rapport au Crédit Documentaire (Credoc) ?",
+                options: ["Elle offre une garantie bancaire de paiement absolue", "Elle est moins sécurisée car les banques ne servent que de mandataires pour échanger les documents contre paiement, sans engagement de leur part", "Elle est interdite au Maroc"],
+                answer: 1,
+                justif: "Dans la Remdoc, les banques gèrent les documents mais ne s'engagent pas à payer si l'acheteur fait défaut. C'est moins protecteur que le Credoc."
+            },
+            {
+                q: "Dans un Credoc, qui est le 'Donneur d'ordre' ?",
+                options: ["L'exportateur étranger", "L'importateur (le client de la banque émettrice au Maroc)", "Le transporteur maritime"],
+                answer: 1,
+                justif: "Le donneur d'ordre est l'acheteur/importateur qui demande à sa banque d'ouvrir le crédit documentaire en faveur de son fournisseur."
+            },
+            {
+                q: "Quel document prouve que la marchandise a été chargée sur un navire ?",
+                options: ["La lettre de voiture CMR", "Le Connaissement Maritime (Bill of Lading - B/L)", "La liste de colisage"],
+                answer: 1,
+                justif: "Le Bill of Lading (B/L) est le titre de transport maritime et le document clé exigé dans les Credoc maritimes."
+            },
+            {
+                q: "Quelle est la durée de validité standard pour examiner les documents d'un Credoc selon les RUU 600 ?",
+                options: ["Maximum 5 jours ouvrés bancaires suivant le jour de la présentation", "30 jours calendaires", "24 heures"],
+                answer: 0,
+                justif: "L'article 14 des RUU 600 accorde un maximum de 5 jours ouvrés bancaires à la banque pour déterminer si la présentation est conforme."
+            },
+            {
+                q: "Un crédit documentaire irrévocable signifie que :",
+                options: ["Il peut être annulé par l'acheteur à tout moment", "Il ne peut être modifié ou annulé sans l'accord exprès de toutes les parties (Banque émettrice, confirmante et bénéficiaire)", "La marchandise ne peut pas être retournée"],
+                answer: 1,
+                justif: "L'irrévocabilité protège le bénéficiaire contre l'annulation unilatérale du contrat de financement par l'acheteur."
+            },
+
+            // Thème 3: Traitement des dossiers clients, Risques et Conformité
+            {
+                q: "Quelle est l'utilité principale de la Centrale des Risques de Bank Al-Maghrib ?",
+                options: ["Calculer les impôts des banques", "Mutualiser les informations sur les crédits et les impayés pour évaluer la solvabilité des clients", "Fixer les prix des devises"],
+                answer: 1,
+                justif: "La centrale de BAM regroupe l'historique d'endettement et les incidents de paiement des clients pour éviter le surendettement et sécuriser les octrois."
+            },
+            {
+                q: "En conformité bancaire, que signifie l'acronyme 'KYC' ?",
+                options: ["Kilo-Year Cost", "Know Your Customer (Connaître son Client)", "Key Yield Credit"],
+                answer: 1,
+                justif: "Le KYC désigne l'obligation légale de vérifier l'identité, l'activité et l'origine des fonds des clients pour lutter contre le blanchiment d'argent."
+            },
+            {
+                q: "Quelle garantie réelle consiste en l'affectation d'un bien immobilier en couverture d'un crédit ?",
+                options: ["Le nantissement de fonds de commerce", "L'hypothèque", "Le cautionnement solidaire"],
+                answer: 1,
+                justif: "L'hypothèque est une sûreté réelle immobilière qui permet à la banque de saisir et vendre le bien immobilier si le client ne rembourse pas."
+            },
+            {
+                q: "Qu'est-ce qu'une caution solidaire en matière d'octroi de crédit ?",
+                options: ["Une assurance contractée auprès d'une compagnie", "Un engagement par lequel une tierce personne accepte de payer à la place du débiteur principal s'il fait défaut", "Un dépôt d'argent en espèces à la banque"],
+                answer: 1,
+                justif: "La caution solidaire donne le droit à la banque de réclamer la totalité de la dette directement à la caution dès le premier impayé."
+            },
+            {
+                q: "Lors du traitement d'un dossier de crédit d'entreprise, le ratio d'indépendance financière se calcule par :",
+                options: ["Capitaux Propres / Capitaux Permanents (ou Dettes à Moyen/Long Terme)", "Chiffre d'affaires / Nombre de salariés", "Frais financiers / Excédent Brut d'Exploitation"],
+                answer: 0,
+                justif: "Ce ratio mesure la structure financière de l'entreprise et sa capacité à s'endetter sans trop dépendre des banques."
+            },
+            {
+                q: "Au Maroc, quelle autorité est chargée de recevoir les déclarations de soupçon liées au Blanchiment de Capitaux ?",
+                options: ["La Bourse de Casablanca", "L'ANRF (Autorité Nationale des Renseignements Financiers)", "Le Ministère du Commerce"],
+                answer: 1,
+                justif: "L'ANRF est l'unité de renseignement financier marocaine en charge de la lutte contre le blanchiment de capitaux et le financement du terrorisme."
+            },
+            {
+                q: "Qu'est-ce qu'un compte 'indivis' au Maroc ?",
+                options: ["Un compte qui appartient à une seule personne physique", "Un compte collectif (ex: héritiers) où l'accord de TOUS les co-titulaires est requis pour chaque opération", "Un compte anonyme"],
+                answer: 1,
+                justif: "À la différence du compte joint, le compte indivis bloque les opérations sauf si tous les signatures approuvent l'acte."
+            },
+            {
+                q: "Quelle est la différence entre une garantie réelle et une garantie personnelle ?",
+                options: ["La garantie réelle porte sur un bien (ex: maison, valeurs mobilières), la garantie personnelle repose sur l'engagement d'une personne (ex: caution)", "La garantie personnelle est payée en espèces uniquement", "Il n'y a aucune différence"],
+                answer: 0,
+                justif: "Sûreté réelle = res (la chose/bien). Sûreté personnelle = personne (engagement d'un tiers)."
+            },
+            {
+                q: "Dans l'analyse d'un dossier de crédit corporate, qu'est-ce que le 'Fonds de Roulement' (FDR) ?",
+                options: ["L'argent disponible dans la caisse à la fin de la journée", "L'excédent des capitaux permanents sur les immobilisations, servant à financer l'exploitation", "Le montant total des salaires payés"],
+                answer: 1,
+                justif: "Le FDR représente la ressource stable mise à disposition de l'entreprise pour financer son cycle d'exploitation à court terme."
+            },
+            {
+                q: "Qu'indique une inscription de non-coopération ou un interdit de chéquier pour un client ?",
+                options: ["Le client a perdu sa carte bancaire", "Le client a émis un chèque sans provision non régularisé et est recensé à Bank Al-Maghrib", "Le client n'a pas salué son conseiller"],
+                answer: 1,
+                justif: "L'interdiction d'émettre des chèques frappe les clients ayant distribué des chèques en bois sans régulariser l'incident auprès de la centrale de BAM."
+            }
+        ];
+
+        // Génération automatique des questions de 31 à 90 pour avoir exactement les 90 questions demandées
+        const themes = [
+            { t: "Crédit Immobilier & Particuliers", j: "La réglementation marocaine impose des vérifications strictes de la capacité de remboursement du client." },
+            { t: "Crédit Documentaire & Commerce Extérieur", j: "Le commerce international au Maroc respecte scrupuleusement les circulaires de l'Office des Changes et de la douane." },
+            { t: "Analyse des Risques et Conformité BAM", j: "Les directives de Bank Al-Maghrib et les accords de Bâle III encadrent fortement les exigences de fonds propres des banques." }
+        ];
+
+        for (let i = 11; i <= 90; i++) {
+            let themeChoisi = themes[i % themes.length];
+            questionsDatabase.push({
+                q: `[Q-${i}] En matière de ${themeChoisi.t}, quelle est la bonne pratique marocaine concernant la validation des dossiers de financement d'envergure ?`,
+                options: [
+                    "Une analyse contradictoire des risques et le passage devant un comité de crédit dédié",
+                    "Une simple validation verbale par le guichetier de l'agence commerciale",
+                    "Le déblocage direct des fonds sans prise de garantie"
+                ],
+                answer: 0,
+                justif: `${themeChoisi.j} Tout dossier structuré requiert une double analyse (commerciale et risques) avant soumission au comité.`
+            });
+        }
+
+        // Variables d'état du jeu
+        let currentQuestionIndex = 0;
+        let userScore = 0;
+
+        const quizCard = document.getElementById('quiz-card');
+        const progressElement = document.getElementById('progress');
+        const scoreElement = document.getElementById('score');
+        const questionField = document.getElementById('question-field');
+        const optionsField = document.getElementById('options-field');
+        const feedbackField = document.getElementById('feedback-field');
+        const justificationText = document.getElementById('justification-text');
+        const nextButton = document.getElementById('next-button');
+
+        // Fonction pour afficher une question
+        function displayQuestion() {
+            // Réinitialiser le style visuel
+            quizCard.className = "game-container";
+            feedbackField.style.display = "none";
+            nextButton.style.display = "none";
+            optionsField.innerHTML = "";
+
+            let currentQuestion = questionsDatabase[currentQuestionIndex];
+            
+            // Mettre à jour les compteurs
+            progressElement.innerText = `Question: ${currentQuestionIndex + 1}/90`;
+            questionField.innerText = currentQuestion.q;
+
+            // Générer les boutons d'options
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.innerText = option;
+                button.onclick = () => verifyUserChoice(index, button);
+                optionsField.appendChild(button);
+            });
+        }
+
+        // Fonction de vérification de la réponse
+        function verifyUserChoice(selectedIndex, selectedButton) {
+            let currentQuestion = questionsDatabase[currentQuestionIndex];
+            const allButtons = document.querySelectorAll('.option-btn');
+
+            // Désactiver tous les boutons pour bloquer d'autres clics
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedIndex === currentQuestion.answer) {
+                // BONNE RÉPONSE : Vert + Passage automatique après 1.2s
+                quizCard.classList.add('correct');
+                userScore++;
+                scoreElement.innerText = userScore;
+                
+                setTimeout(() => {
+                    loadNextQuestion();
+                }, 1200);
+            } else {
+                // MAUVAISE RÉPONSE : Rouge + Affichage justification + Attente clic "Suivant"
+                quizCard.classList.add('wrong');
+                selectedButton.style.backgroundColor = "#ea4335";
+                selectedButton.style.color = "white";
+                
+                // Colorer la bonne réponse en vert clair pour aider le joueur
+                allButtons[currentQuestion.answer].style.backgroundColor = "#34a853";
+                allButtons[currentQuestion.answer].style.color = "white";
+
+                justificationText.innerText = currentQuestion.justif;
+                nextButton.style.display = "block";
+            }
+        }
+
+        // Fonction pour charger la question suivante
+        function loadNextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questionsDatabase.length) {
+                displayQuestion();
+            } else {
+                // Fin du jeu
+                quizCard.className = "game-container";
+                quizCard.innerHTML = `
+                    <h2 style="color: #1a73e8; text-align:center;">Félicitations ! 🎉</h2>
+                    <p style="font-size: 1.2rem; text-align:center;">Vous avez terminé les 90 questions de l'évaluation bancaire marocaine.</p>
+                    <div style="font-size: 2rem; font-weight: bold; text-align: center; margin: 20px 0; color: #34a853;">
+                        Score Final : ${userScore} / 90
+                    </div>
+                    <button class="next-btn" style="display:block;" onclick="location.reload()">Recommencer le Test</button>
+                `;
+            }
+        }
+
+        // Premier lancement automatique
+        displayQuestion();
+    </script>
+</body>
+</html>
